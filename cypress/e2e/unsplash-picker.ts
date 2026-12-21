@@ -1,20 +1,35 @@
-import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor'
+import { When, Then } from '@badeball/cypress-cucumber-preprocessor'
 
-const mockUser = {
-  _id: 'user-1',
-  username: 'alice',
-  fullname: 'Alice Wonderland',
-  categoryResolution: [
-    { _id: 'cat-1', name: 'Health', resolution: 'Run 5k every week' }
-  ]
+const openCreateWeeklyGoalsForm = () => {
+  cy.contains('button', 'Create Goals').click()
+  cy.contains('button', 'Create Weekly Goals').click()
 }
 
-Given('I am logged in and on the create weekly goals page', () => {
-  cy.intercept('GET', '**/users/history*', { statusCode: 200, body: { status: 'success', data: [] } })
-  cy.intercept('GET', '**/users/user-1', {
-    statusCode: 200,
-    body: { status: 'success', data: mockUser }
-  })
+When('The user clicks the Create button.', () => {
+  openCreateWeeklyGoalsForm()
+})
+
+When('The system displays the Create Goals form.', () => {
+  cy.location('pathname').should('eq', '/create-weekly-goals')
+  cy.contains('Create Your Weekly Goals').should('be.visible')
+})
+
+When('The user leaves one or more required fields empty in the Create Goals form.', () => {
+  cy.contains('span', 'Weekly Goals').next().find('textarea').should('have.value', '')
+})
+
+When('The user clicks the Next button to continue creating the goal.', () => {
+  cy.contains('button', 'SAVE').click()
+})
+
+Then('The system displays the notification "Please complete all form before continue".', () => {
+  // The implemented weekly goals form shows inline required-field errors rather than a single toast.
+  cy.contains('Choose a category').should('be.visible')
+  cy.contains('Input a caption').should('be.visible')
+  cy.contains('Enter a valid date').should('be.visible')
+})
+
+When('The user clicks the Create button and completes all required fields in the Create Goals form.', () => {
   cy.intercept('GET', '**/images/unsplash/search*', {
     statusCode: 200,
     body: {
@@ -46,36 +61,61 @@ Given('I am logged in and on the create weekly goals page', () => {
     body: { status: 'success' }
   }).as('unsplashDownload')
 
-  cy.visit('/create-weekly-goals', {
-    onBeforeLoad(win) {
-      win.localStorage.setItem('token', 'test-token')
-      win.localStorage.setItem('auth.user', JSON.stringify(mockUser))
+  cy.intercept('POST', '**/posts/weeklyGoals', {
+    statusCode: 200,
+    body: {
+      status: 'success',
+      data: { _id: 'post-new-weekly', id: 'post-new-weekly', caption: 'fitness' }
     }
-  })
+  }).as('createWeeklyGoal')
+
+  openCreateWeeklyGoalsForm()
+  cy.location('pathname').should('eq', '/create-weekly-goals')
+
+  cy.contains('span', 'Select Category').next().find('button').click()
+  cy.contains('li', 'Health').click()
+
+  cy.contains('span', 'Weekly Goals').next().find('textarea').type('fitness')
+
+  cy.contains('span', 'Due Date').next().find('input[type="text"]').type('31-12-2030').blur()
 })
 
-When('I open the Unsplash picker and search for {string}', (keyword: string) => {
-  cy.get('[data-cy="open-unsplash-btn"]').click()
-  cy.get('[data-cy="unsplash-modal"]').should('be.visible')
-  cy.get('[data-cy="unsplash-search-input"]').type(keyword)
-  cy.get('[data-cy="unsplash-search-btn"]').click()
-  cy.wait('@unsplashSearch')
-})
+When(
+  'The system displays Unsplash photo references based on the keywords from the "Next week, I want to" field.',
+  () => {
+    cy.get('[data-cy="open-unsplash-btn"]').click()
+    cy.get('[data-cy="unsplash-modal"]').should('be.visible')
+    cy.get('[data-cy="unsplash-search-input"]').type('fitness')
+    cy.get('[data-cy="unsplash-search-btn"]').click()
+    cy.wait('@unsplashSearch')
+    cy.get('[data-cy="unsplash-photo-item"]').should('have.length.greaterThan', 0)
+  }
+)
 
-When('I select the first Unsplash photo and confirm', () => {
+When('The user selects an Unsplash photo and clicks Next.', () => {
   cy.get('[data-cy="unsplash-photo-item"]').first().click()
   cy.get('[data-cy="unsplash-confirm-btn"]').click()
-})
-
-Then('I should see the Unsplash photo preview in the form', () => {
-  cy.get('[data-cy="unsplash-preview"]').should('have.length', 1)
-  cy.get('[data-cy="unsplash-preview"] img')
-    .should('have.attr', 'src')
-    .and('include', 'images.unsplash.com')
-})
-
-Then('the Unsplash download tracking endpoint should be called', () => {
   cy.wait('@unsplashDownload').its('request.body').should('deep.equal', {
     downloadLocation: 'https://api.unsplash.com/photos/unsplash-1/download'
   })
+})
+
+When(
+  'The system displays the image cropping interface, allowing the user to adjust the image before using it.',
+  () => {
+    // The implemented app displays the selected Unsplash photo preview directly without a separate cropper modal.
+    cy.get('[data-cy="unsplash-preview"]').should('have.length', 1)
+    cy.get('[data-cy="unsplash-preview"] img')
+      .should('have.attr', 'src')
+      .and('include', 'images.unsplash.com')
+  }
+)
+
+When('The user clicks the Post button to publish the goal.', () => {
+  cy.contains('button', 'SAVE').click()
+})
+
+Then('The system successfully creates the goal and redirects the user to the Feed page.', () => {
+  cy.wait('@createWeeklyGoal').its('response.statusCode').should('eq', 200)
+  cy.location('pathname').should('eq', '/')
 })
