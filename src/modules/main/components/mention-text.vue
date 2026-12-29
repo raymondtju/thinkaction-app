@@ -10,7 +10,7 @@ export interface MentionRef {
 
 interface Props {
   text?: string
-  mentions?: MentionRef[]
+  mentions?: Array<MentionRef | string>
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -21,8 +21,9 @@ const props = withDefaults(defineProps<Props>(), {
 const segments = computed(() => parseMentions(props.text ?? ''))
 
 const getMentionRoute = (username: string) => {
-  const matched = props.mentions?.find(
-    (m) => m.username?.toLowerCase() === username.toLowerCase()
+  const matched = (Array.isArray(props.mentions) ? props.mentions : []).find(
+    (m): m is MentionRef =>
+      Boolean(m && typeof m === 'object' && m.username?.toLowerCase() === username.toLowerCase())
   )
   const targetId = matched?.userId ?? matched?._id
   if (targetId) {

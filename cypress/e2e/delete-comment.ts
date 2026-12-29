@@ -26,6 +26,7 @@ const mockPost = {
   name: 'Fitness',
   caption: 'My weekly running goal',
   photo: [],
+  progress: [],
   likedByCurrent: false,
   likeCount: 1,
   commentCount: 2,
@@ -141,7 +142,16 @@ When('The user opens the comment section of @tigermom goal.', () => {
 When('The user clicks the trash can icon on their comment.', () => {
   cy.contains('[data-cy="comment-item"]', ownComment.message)
     .find('[data-cy="delete-comment-btn"]')
-    .click()
+    .as('deleteBtn')
+  cy.get('@deleteBtn')
+    .find('svg')
+    .should('be.visible')
+    .and(($svg) => {
+      const rect = $svg[0].getBoundingClientRect()
+      expect(rect.width).to.be.greaterThan(0)
+      expect(rect.height).to.be.greaterThan(0)
+    })
+  cy.get('@deleteBtn').click()
   cy.get('[data-cy="delete-comment-modal"]').should('be.visible')
   cy.get('[data-cy="confirm-delete-comment-btn"]').click()
 })

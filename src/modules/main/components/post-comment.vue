@@ -6,7 +6,10 @@ import MentionTextarea from '@/modules/main/components/mention-textarea.vue'
 import MentionText from '@/modules/main/components/mention-text.vue'
 import { getFile } from '@/lib/connection'
 import { useCommentStore } from '@/stores/comment'
-import type { ThinkActionProgress } from '@/modules/types/think-action'
+import type {
+  ThinkActionMentionUser,
+  ThinkActionProgress
+} from '@/modules/types/think-action'
 
 export interface Props {
   id?: string
@@ -19,7 +22,8 @@ export interface Props {
   postUserId: string
   userId: string
   refetchCount: number
-  mentions?: Array<{ _id?: string; userId?: string; username?: string }>
+  mentions?: Array<string | ThinkActionMentionUser>
+  mentionedUsers?: ThinkActionMentionUser[]
   progressId?: string
   progressInfo?: ThinkActionProgress | null
 }
@@ -53,6 +57,23 @@ const sendComment = async function () {
 
 const getUserInfo = (reply: any) => {
   return reply.userInfo?.[0] ?? reply.userInfo ?? {}
+}
+
+const resolveMentionedUsers = (
+  mentionedUsers?: unknown,
+  mentions?: unknown
+): ThinkActionMentionUser[] => {
+  if (Array.isArray(mentionedUsers) && mentionedUsers.length > 0) {
+    return mentionedUsers.filter(
+      (m): m is ThinkActionMentionUser => Boolean(m && typeof m === 'object')
+    )
+  }
+  if (Array.isArray(mentions)) {
+    return mentions.filter(
+      (m): m is ThinkActionMentionUser => Boolean(m && typeof m === 'object')
+    )
+  }
+  return []
 }
 
 const fetchReplies = async () => {
@@ -138,7 +159,10 @@ watch(
       </button>
 
       <!-- caption -->
-      <MentionText :text="props.comment" :mentions="props.mentions" />
+      <MentionText
+        :text="props.comment"
+        :mentions="resolveMentionedUsers(props.mentionedUsers, props.mentions)"
+      />
 
       <div class="flex justify-between my-2">
         <button @click="showTextarea = !showTextarea" class="text-blue-500 underline">Reply</button>
@@ -186,7 +210,10 @@ watch(
         </div>
 
         <!-- caption -->
-        <MentionText :text="reply.message" :mentions="reply.mentions" />
+        <MentionText
+          :text="reply.message"
+          :mentions="resolveMentionedUsers(reply.mentionedUsers, reply.mentions)"
+        />
       </div>
     </div>
   </div>

@@ -83,11 +83,24 @@ When('The user clicks the Create button and completes all required fields in the
 When(
   'The system displays Unsplash photo references based on the keywords from the "Next week, I want to" field.',
   () => {
+    cy.get('[data-cy="open-unsplash-btn"]').scrollIntoView()
+    cy.get('[data-cy="open-unsplash-btn"] svg')
+      .should('be.visible')
+      .and(($svg) => {
+        const rect = $svg[0].getBoundingClientRect()
+        expect(rect.width).to.be.greaterThan(0)
+        expect(rect.height).to.be.greaterThan(0)
+      })
     cy.get('[data-cy="open-unsplash-btn"]').click()
     cy.get('[data-cy="unsplash-modal"]').should('be.visible')
     cy.get('[data-cy="unsplash-search-input"]').type('fitness')
     cy.get('[data-cy="unsplash-search-btn"]').click()
-    cy.wait('@unsplashSearch')
+    cy.wait('@unsplashSearch').then((interception) => {
+      expect(String(interception.request.query.query)).to.eq('fitness')
+      expect(String(interception.request.query.page)).to.eq('1')
+      expect(String(interception.request.query.per_page)).to.eq('12')
+      expect(interception.request.query).to.not.have.property('perPage')
+    })
     cy.get('[data-cy="unsplash-photo-item"]').should('have.length.greaterThan', 0)
   }
 )

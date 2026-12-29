@@ -32,6 +32,14 @@ export type ThinkActionProgress = {
   isComplete?: boolean
 }
 
+export type ThinkActionMentionUser = {
+  _id?: string
+  userId?: string
+  username?: string
+  fullname?: string
+  photo?: string
+}
+
 export type ThinkActionComment = {
   id: string
   _id?: string
@@ -44,7 +52,8 @@ export type ThinkActionComment = {
   goal_id?: string
   progressId?: string
   progressInfo?: ThinkActionProgress
-  mentions?: Array<{ _id?: string; userId?: string; username?: string }>
+  mentions?: Array<string | ThinkActionMentionUser>
+  mentionedUsers?: ThinkActionMentionUser[]
   replies: ThinkActionComment[]
 }
 

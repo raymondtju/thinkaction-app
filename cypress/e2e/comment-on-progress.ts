@@ -13,6 +13,14 @@ When('The user views the progress update posted by @Tigermom on the Home page.',
   cy.wait('@getComments')
   cy.location('pathname').should('eq', `/post/${mockTigerMomPost._id}`)
   cy.get('[data-cy="open-progress-story-btn"]').should('be.visible')
+  cy.get('[data-cy="open-progress-story-btn"] svg')
+    .first()
+    .should('be.visible')
+    .and(($svg) => {
+      const rect = $svg[0].getBoundingClientRect()
+      expect(rect.width).to.be.greaterThan(0)
+      expect(rect.height).to.be.greaterThan(0)
+    })
 })
 
 When('The user clicks the comment button at the bottom corner of the progress update.', () => {

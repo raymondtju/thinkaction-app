@@ -47,7 +47,7 @@ const searchPhotos = async () => {
 
   try {
     const response = await client().get('/images/unsplash/search', {
-      params: { query: trimmed, page: 1, perPage: 12 }
+      params: { query: trimmed, page: 1, per_page: 12 }
     })
     const rawList = response.data?.data?.results ?? []
     photos.value = rawList.map(normalizePhoto).filter((p: UnsplashPhotoItem) => Boolean(p.url))

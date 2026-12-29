@@ -115,6 +115,7 @@ const deleteComment = (id?: string) => {
         :reply-count="comment.replyCount"
         :comment="comment.message"
         :mentions="comment.mentions"
+        :mentioned-users="comment.mentionedUsers"
         :progress-id="comment.progressId"
         :progress-info="comment.progressInfo"
         :replies="comment.replies ?? []"

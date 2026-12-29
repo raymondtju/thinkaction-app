@@ -44,6 +44,21 @@ Then(
         'nrainii',
         'diianok'
       ])
+      expect(interception.response?.body.data.mentions).to.deep.equal([
+        mockHelmiCest._id,
+        mockCurrentUser._id,
+        mockDiianok._id
+      ])
+      expect(
+        interception.response?.body.data.mentionedUsers.map((u: { _id: string; username: string }) => ({
+          _id: u._id,
+          username: u.username
+        }))
+      ).to.deep.equal([
+        { _id: mockHelmiCest._id, username: 'helmi.cest' },
+        { _id: mockCurrentUser._id, username: 'nrainii' },
+        { _id: mockDiianok._id, username: 'diianok' }
+      ])
     })
 
     cy.get('[data-cy="comment-item"]')

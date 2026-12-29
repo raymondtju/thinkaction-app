@@ -89,6 +89,8 @@ Given('The user is logged in to ThinkAction App and is on the Feed page.', () =>
       userId: mockHelmiCest._id,
       userInfo: [mockHelmiCest],
       message: 'Awesome goal!',
+      mentions: [],
+      mentionedUsers: [],
       replyCount: 0,
       createdDate: new Date().toISOString()
     }
@@ -112,7 +114,7 @@ Given('The user is logged in to ThinkAction App and is on the Feed page.', () =>
   cy.intercept('GET', `**/posts/${mockTigerMomPost._id}`, {
     statusCode: 200,
     body: { status: 'success', data: mockTigerMomPost }
-  })
+  }).as('getPost')
 
   cy.intercept('GET', `**/comments/${mockTigerMomPost._id}`, (req) => {
     req.reply({
@@ -134,17 +136,21 @@ Given('The user is logged in to ThinkAction App and is on the Feed page.', () =>
   cy.intercept('POST', '**/comments', (req) => {
     const isProgress = Boolean(req.body.progressId)
     const mentionLookup = [mockHelmiCest, mockCurrentUser, mockDiianok]
-    const mentions = Array.isArray(req.body.mentions)
-      ? req.body.mentions.map((username: string) => {
-          const found = mentionLookup.find(
-            (u) => u.username.toLowerCase() === String(username).toLowerCase()
+    const mentionedUsers = Array.isArray(req.body.mentions)
+      ? req.body.mentions
+          .map((username: string) =>
+            mentionLookup.find(
+              (u) => u.username.toLowerCase() === String(username).toLowerCase()
+            )
           )
-          return {
-            userId: found?._id ?? `u-${username}`,
-            username
-          }
-        })
+          .filter((u): u is (typeof mentionLookup)[number] => Boolean(u))
+          .map((u) => ({
+            _id: u._id,
+            username: u.username,
+            fullname: u.fullname
+          }))
       : []
+    const mentions = mentionedUsers.map((u) => u._id)
 
     const newComment = {
       _id: isProgress ? 'comment-prog-1' : 'comment-tagged-1',
@@ -153,6 +159,7 @@ Given('The user is logged in to ThinkAction App and is on the Feed page.', () =>
       userInfo: [mockCurrentUser],
       message: req.body.message,
       mentions,
+      mentionedUsers,
       ...(isProgress
         ? { progressId: req.body.progressId, progressInfo: mockProgressItem }
         : {}),
